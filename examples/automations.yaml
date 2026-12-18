@@ -1,0 +1,30 @@
+# Пример автоматизации для /config/automations.yaml
+#
+# Вставьте блок в свой automations.yaml и замените deviceid на свой
+# (10 цифр из entity_id сенсоров Sonoff).
+#
+# После правки перезагрузите автоматизации:
+#   POST /api/services/automation/reload
+# или Настройки -> Автоматизации -> ... -> Перезагрузить.
+#
+# Запрос затрагивает только чтение данных: в params передаётся исключительно
+# uiActive, состояние реле розетки не меняется.
+
+- id: sonoff_power_refresh
+  alias: 'Обновление показаний Sonoff (каждые 10 минут)'
+  description: 'Запрашивает живые данные мощности, тока и напряжения у Sonoff
+    через eWeLink Cloud. Состояние реле не меняется - передаётся только параметр
+    uiActive, который включает поток показаний примерно на 60 секунд.'
+  triggers:
+  - trigger: time_pattern
+    minutes: /10
+  - trigger: homeassistant
+    event: start
+  actions:
+  - action: sonoff.send_command
+    data:
+      device: '1002124094'
+      mode: api
+      uiActive: 60
+    continue_on_error: true
+  mode: single

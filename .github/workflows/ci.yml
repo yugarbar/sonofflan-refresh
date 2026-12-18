@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.9'
+
+      - name: Compile scripts
+        run: python -m compileall -q scripts
+
+      - name: Validate example YAML
+        run: |
+          python - <<'PY'
+          import sys
+          try:
+              import yaml
+          except ImportError:
+              print("PyYAML not installed, skipping YAML parse")
+              sys.exit(0)
+          with open("examples/automations.yaml", encoding="utf-8") as f:
+              data = yaml.safe_load(f)
+          assert isinstance(data, list) and data, "examples/automations.yaml must be a non-empty list"
+          block = data[0]
+          assert block["id"] == "sonoff_power_refresh"
+          action = block["actions"][0]
+          assert action["action"] == "sonoff.send_command"
+          assert action["data"]["mode"] == "api"
+          assert action["data"]["uiActive"] == 60
+          print("examples/automations.yaml OK")
+          PY
+
+      - name: Help output works
+        run: |
+          python scripts/install_automation.py --help > /dev/null
+          python scripts/check_refresh.py --help > /dev/null
+          echo "CLI OK"
