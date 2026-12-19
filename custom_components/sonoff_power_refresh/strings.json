@@ -1,0 +1,20 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "SonoffLAN Cloud Power Refresh",
+        "description": "Select the SonoffLAN devices whose power sensors should be periodically refreshed.",
+        "data": {
+          "devices": "Devices",
+          "period_min": "Refresh period (minutes)",
+          "window_sec": "Random spread (seconds)"
+        },
+        "data_description": {
+          "devices": "SonoffLAN devices to refresh. Power, current and voltage sensors of the selected devices are updated on every refresh cycle.",
+          "period_min": "How often the selected devices are refreshed, in minutes.",
+          "window_sec": "Each refresh is delayed by a random amount of up to this many seconds to spread the cloud load."
+        }
+      }
+    }
+  }
+}
