@@ -40,6 +40,8 @@
 - Create: `custom_components/sonoff_power_refresh/translations/ru.json`
 - Create: `hacs.json`
 - Create: `tests/test_metadata.py`
+- Create: `requirements_test.txt`
+- Create: `pyproject.toml`
 
 **Interfaces:**
 - Consumes: none.
@@ -74,7 +76,7 @@ def test_manifest_is_hacs_ready() -> None:
     assert manifest["version"] == "0.1.0"
     assert manifest["config_flow"] is True
     assert manifest["iot_class"] == "cloud_polling"
-    assert "sonoff" in manifest["dependencies"]
+    assert "sonoff" in manifest["after_dependencies"]
 
 
 def test_hacs_metadata_is_valid() -> None:
@@ -96,7 +98,7 @@ Expected: FAIL because the component files do not exist.
 
 - [ ] **Step 3: Implement metadata and constants**
 
-Create `const.py` with the exact constants listed in Interfaces. Create `manifest.json` with `domain`, `name`, `version`, `codeowners: ["@yugarbar"]`, `config_flow: true`, `dependencies: ["sonoff"]`, `documentation` pointing to `https://github.com/yugarbar/sonofflan-refresh`, `integration_type: service`, `iot_class: cloud_polling`, `issue_tracker`, `requirements: []`, `single_config_entry: true`, and `version: "0.1.0"`. Create `hacs.json` and translations with labels/descriptions for the three config fields.
+Create `const.py` with the exact constants listed in Interfaces. Create `manifest.json` with `domain`, `name`, `version`, `codeowners: ["@yugarbar"]`, `config_flow: true`, `after_dependencies: ["sonoff"]`, `documentation` pointing to `https://github.com/yugarbar/sonofflan-refresh`, `integration_type: service`, `iot_class: cloud_polling`, `issue_tracker`, `requirements: []`, `single_config_entry: true`, and `version: "0.1.0"`. Create `hacs.json` and translations with labels/descriptions for the three config fields. Also create `requirements_test.txt` with `pytest`, `pytest-homeassistant-custom-component`, and `ruff`, plus a minimal `pyproject.toml` with pytest asyncio auto mode and ruff target Python 3.13. Install `requirements_test.txt` before running tests.
 
 - [ ] **Step 4: Run the metadata test and verify it passes**
 
@@ -106,7 +108,7 @@ Expected: PASS, 3 tests.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add custom_components/sonoff_power_refresh hacs.json tests/test_metadata.py
+git add custom_components/sonoff_power_refresh hacs.json tests/test_metadata.py requirements_test.txt pyproject.toml
 git commit -m "feat: add Sonoff Power Refresh integration metadata"
 ```
 
@@ -324,8 +326,6 @@ git commit -m "feat: add refresh buttons and config entry lifecycle"
 ### Task 6: CI, lint, documentation, and packaging validation
 
 **Files:**
-- Create: `requirements_test.txt`
-- Create: `pyproject.toml`
 - Modify: `.github/workflows/ci.yml`
 - Modify: `README.md`
 - Create: `custom_components/sonoff_power_refresh/brand/icon.png`
@@ -334,11 +334,7 @@ git commit -m "feat: add refresh buttons and config entry lifecycle"
 - Consumes: all previous tasks.
 - Produces: repeatable local and GitHub CI validation.
 
-- [ ] **Step 1: Add test and lint configuration**
-
-Create `requirements_test.txt` with `pytest`, `pytest-homeassistant-custom-component`, and `ruff`. Add a minimal `pyproject.toml` with pytest asyncio auto mode and ruff target Python 3.13. Keep dependency versions unpinned in this task and let the actual install choose current compatible versions.
-
-- [ ] **Step 2: Update CI**
+- [ ] **Step 1: Update CI**
 
 Extend the existing workflow to install `requirements_test.txt`, run `ruff check .`, run `pytest -q`, and add hassfest plus `hacs/action` with `category: integration`. Trigger on both `main` and `master`.
 
