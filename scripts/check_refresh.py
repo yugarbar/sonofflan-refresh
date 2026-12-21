@@ -21,7 +21,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from hass_client import HassClient, load_env  # noqa: E402
+from hass_client import HassClient, load_env
 
 SENSOR_SUFFIXES = ("power", "current", "voltage")
 
@@ -69,7 +69,7 @@ def parse_ts(value):
     if not value:
         return None
     try:
-        return datetime.datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return datetime.datetime.fromisoformat(value)
     except ValueError:
         return None
 
@@ -78,7 +78,7 @@ def age_text(state):
     ts = parse_ts(state.get("last_updated"))
     if ts is None:
         return "?"
-    delta = datetime.datetime.now(datetime.timezone.utc) - ts
+    delta = datetime.datetime.now(datetime.UTC) - ts
     minutes, seconds = divmod(int(delta.total_seconds()), 60)
     if minutes >= 60:
         hours, minutes = divmod(minutes, 60)

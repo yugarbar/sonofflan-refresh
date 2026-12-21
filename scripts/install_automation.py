@@ -21,15 +21,13 @@ uiActive, который включает передачу данных о по�
 
 import argparse
 import datetime
-import json
 import os
-import shutil
 import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from hass_client import ConfiguratorClient, HassClient, load_env  # noqa: E402
+from hass_client import ConfiguratorClient, HassClient, load_env
 
 AUTOMATION_ID = "sonoff_power_refresh"
 
@@ -92,7 +90,7 @@ def strip_block(text, automation_id):
     removed = False
     for line in lines:
         stripped = line.strip()
-        is_new_block = stripped.startswith("- id:") or stripped.startswith("- alias:")
+        is_new_block = stripped.startswith(("- id:", "- alias:"))
         if is_new_block:
             marker = stripped[len("- id:"):].strip() if stripped.startswith("- id:") else ""
             if marker.strip("'\"") == automation_id:

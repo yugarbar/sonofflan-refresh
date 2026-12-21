@@ -6,7 +6,6 @@
 
 import json
 import os
-import ssl
 import urllib.error
 import urllib.parse
 import urllib.request

@@ -57,8 +57,14 @@ async def test_async_refresh_device_sends_single_payload(hass: HomeAssistant) ->
 
 async def test_start_schedules_immediate_then_periodic_refresh(
     hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """async_start fires one refresh now and another after period_min minutes."""
+    # async_block_till_done() does not wait for the timer-path refresh to
+    # finish its real inter-device sleep, so remove the delay for this test.
+    monkeypatch.setattr(
+        "custom_components.sonoff_power_refresh.coordinator.DEVICE_DELAY_SEC", 0
+    )
     calls = async_mock_service(hass, SONOFF_DOMAIN, "send_command")
     coordinator = RefreshCoordinator(
         hass, ["111", "222"], DEFAULT_PERIOD_MIN, window_sec=10

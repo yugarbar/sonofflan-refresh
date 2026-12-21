@@ -1,5 +1,6 @@
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+addopts = "-p win32_fcntl_stub"
 
 [tool.ruff]
 target-version = "py313"
