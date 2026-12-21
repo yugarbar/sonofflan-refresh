@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, master]
   pull_request:
 
 jobs:
@@ -13,10 +13,19 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.9'
+          python-version: '3.13'
+
+      - name: Install test dependencies
+        run: pip install -r requirements_test.txt
 
       - name: Compile scripts
         run: python -m compileall -q scripts
+
+      - name: Ruff lint
+        run: ruff check .
+
+      - name: Run tests
+        run: pytest -q
 
       - name: Validate example YAML
         run: |
@@ -44,3 +53,11 @@ jobs:
           python scripts/install_automation.py --help > /dev/null
           python scripts/check_refresh.py --help > /dev/null
           echo "CLI OK"
+
+      - name: Hassfest validation
+        uses: home-assistant/actions/hassfest@master
+
+      - name: HACS validation
+        uses: hacs/action@main
+        with:
+          category: integration

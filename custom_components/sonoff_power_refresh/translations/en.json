@@ -7,12 +7,30 @@
         "data": {
           "devices": "Devices",
           "period_min": "Refresh period (minutes)",
-          "window_sec": "Random spread (seconds)"
+          "window_sec": "Activity window (seconds)"
         },
         "data_description": {
           "devices": "SonoffLAN devices to refresh. Power, current and voltage sensors of the selected devices are updated on every refresh cycle.",
           "period_min": "How often the selected devices are refreshed, in minutes.",
-          "window_sec": "Each refresh is delayed by a random amount of up to this many seconds to spread the cloud load."
+          "window_sec": "How long, in seconds, the device streams fresh power, current and voltage data after each refresh (the uiActive activity window)."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "SonoffLAN Cloud Power Refresh",
+        "description": "Update which devices are refreshed and how often.",
+        "data": {
+          "devices": "Devices",
+          "period_min": "Refresh period (minutes)",
+          "window_sec": "Activity window (seconds)"
+        },
+        "data_description": {
+          "devices": "SonoffLAN devices to refresh. Power, current and voltage sensors of the selected devices are updated on every refresh cycle.",
+          "period_min": "How often the selected devices are refreshed, in minutes.",
+          "window_sec": "How long, in seconds, the device streams fresh power, current and voltage data after each refresh (the uiActive activity window)."
         }
       }
     }
