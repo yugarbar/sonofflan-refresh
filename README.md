@@ -1,145 +1,146 @@
+**English:** [README.md](README.md) | **Русский:** [README.ru.md](README.ru.md)
+
 # sonofflan-cloud-power-refresh
 
-Живые показания мощности/тока/напряжения для Sonoff-устройств, работающих через
-облако eWeLink, в Home Assistant.
+Live power/current/voltage readings for Sonoff devices running through
+eWeLink Cloud, in Home Assistant.
 
-Интеграция [AlexxIT/SonoffLAN](https://github.com/AlexxIT/SonoffLAN) в облачном режиме
-не обновляет `sensor.*_power`, `sensor.*_current` и `sensor.*_voltage`, пока устройство
-само не запросит актуальные данные. В приложении eWeLink это происходит при открытии
-экрана устройства — поэтому показания «оживают» только когда вы заходите в приложение
-со смартфона.
+The [AlexxIT/SonoffLAN](https://github.com/AlexxIT/SonoffLAN) integration in cloud mode
+does not refresh `sensor.*_power`, `sensor.*_current` and `sensor.*_voltage` until the device
+itself requests fresh data. In the eWeLink app this happens when the device screen is opened —
+so the readings "wake up" only when you open the app from a smartphone.
 
-Этот репозиторий содержит готовое решение: периодический запрос `uiActive` к облаку,
-который будит поток данных устройства. **Состояние реле при этом не меняется** — розетка
-остаётся включённой.
+This repository contains a ready solution: a periodic `uiActive` request to the cloud
+that wakes the device's data stream. **The relay state does not change** — the outlet
+stays switched on.
 
-## Проблема
+## Problem
 
-Типичные симптомы:
+Typical symptoms:
 
-* `sensor.*_power` застыл на `0.0` (или на старом значении), хотя розетка под нагрузкой;
-* `sensor.*_voltage` застыл на значении, полученном несколько часов назад;
-* в логах Home Assistant нет ошибок, устройство `online: true`;
-* перезагрузка конфиг-энтри интеграции не помогает — показания остаются `0.0`;
-* в приложении eWeLink те же показания обновляются сразу.
+* `sensor.*_power` is stuck at `0.0` (or at a stale value), although the outlet is under load;
+* `sensor.*_voltage` is stuck at a value obtained several hours ago;
+* there are no errors in the Home Assistant logs, the device is `online: true`;
+* reloading the integration config entry does not help — the readings stay at `0.0`;
+* in the eWeLink app the same readings refresh immediately.
 
-Диагностика в Home Assistant:
+Diagnosis in Home Assistant:
 
 ```bash
-# текущее состояние сенсоров и время последнего обновления
+# current sensor state and time of the last update
 curl -s -H "Authorization: Bearer $HASS_TOKEN" \
   "$HASS_URL/api/states/sensor.<device>_power" | python -m json.tool
 
-# что облако eWeLink хранит по устройству (данные могут быть stale)
+# what eWeLink Cloud stores for the device (the data may be stale)
 curl -s -H "Authorization: Bearer $HASS_TOKEN" \
   "$HASS_URL/api/diagnostics/config_entry/<entry_id>" | python -m json.tool
 ```
 
-## Причина
+## Cause
 
-eWeLink Cloud — не push-источник для параметров потребления. Он хранит последнее
-значение и обновляет его, когда устройство сообщает о себе. Для устройств с
-энергоучётом (Sonoff S40, POWR3 и т.п.) устройство шлёт значения `power`, `current`,
-`voltage` только в «активном» окне, которое открывается параметром `uiActive`.
+eWeLink Cloud is not a push source for consumption parameters. It stores the last
+value and updates it when the device reports itself. For devices with energy metering
+(Sonoff S40, POWR3, etc.) the device sends `power`, `current` and `voltage` values only
+in an "active" window, opened by the `uiActive` parameter.
 
-Приложение eWeLink открывает это окно при открытии экрана устройства:
+The eWeLink app opens this window when the device screen is opened:
 
 ```
 POST https://<region>-apia.coolkit.cc/v2/device/thing/status
 {"type": 1, "id": "<deviceid>", "params": {"uiActive": 60}}
 ```
 
-Home Assistant через SonoffLAN умеет отправлять ровно такой же запрос — сервисом
-`sonoff.send_command`.
+Home Assistant via SonoffLAN can send exactly the same request — with the
+`sonoff.send_command` service.
 
-## Решение
+## Solution
 
-Периодически отправлять `uiActive` через `sonoff.send_command` в режиме `api`.
+Periodically send `uiActive` via `sonoff.send_command` in `api` mode.
 
 ```yaml
 action: sonoff.send_command
 data:
-  device: '<deviceid>'   # 10 цифр, как в SonoffLAN
-  mode: api              # обязательно: mode: cloud не обновляет показания
-  uiActive: 60           # окно активности, секунды
+  device: '<deviceid>'   # 10 digits, as in SonoffLAN
+  mode: api              # required: mode: cloud does not refresh the readings
+  uiActive: 60           # activity window, seconds
 ```
 
-Ключевые детали (проверено экспериментально):
+Key details (verified experimentally):
 
-| Параметр | Значение | Почему |
+| Parameter | Value | Why |
 |---|---|---|
-| `mode` | `api` | `api` → `XRegistryCloud.set_device()` → `POST /v2/device/thing/status`. Режим `cloud` и пустой `query` показания **не** обновляют. |
-| `uiActive` | `60` | Рабочее значение. `300` не продлевает окно — поток данных всё равно прекращается примерно через минуту. |
-| Повторные вызовы | разрешены | Каждый запрос заново открывает окно. |
+| `mode` | `api` | `api` → `XRegistryCloud.set_device()` → `POST /v2/device/thing/status`. Mode `cloud` and an empty `query` do **not** refresh the readings. |
+| `uiActive` | `60` | Working value. `300` does not extend the window — the data stream still stops after about a minute. |
+| Repeated calls | allowed | Each request reopens the window. |
 
-Что происходит после запроса:
+What happens after the request:
 
-1. Устройство примерно 60 секунд шлёт актуальные `power` / `current` / `voltage`;
-2. Home Assistant обновляет сенсоры;
-3. Через минуту поток прекращается, и значения снова остаются замороженными — до следующего запроса.
+1. The device sends fresh `power` / `current` / `voltage` for about 60 seconds;
+2. Home Assistant updates the sensors;
+3. After a minute the stream stops, and the values freeze again — until the next request.
 
-Поэтому интервал автоматизации стоит выбирать по желаемой частоте обновления. Значение
-10 минут — разумный компромисс: свежесть данных в пределах 10 минут при одном вызове
-сервиса.
+So the automation interval should be chosen by the desired refresh frequency. A value
+of 10 minutes is a reasonable compromise: data freshness within 10 minutes with a single
+service call.
 
-### Безопасность
+### Safety
 
-Запрос затрагивает только чтение данных:
+The request only affects reading data:
 
-* в `params` передаётся **только** `uiActive` — параметры `switch`/`switches` не затрагиваются;
-* `last_updated` сущности `switch.*` после запросов не меняется — реле не трогали;
-* команда `sonoff.send_command` в режиме `api` не меняет состояние розетки.
+* in `params` **only** `uiActive` is passed — the `switch`/`switches` parameters are untouched;
+* the `last_updated` of the `switch.*` entity does not change after the requests — the relay was not touched;
+* the `sonoff.send_command` command in `api` mode does not change the outlet state.
 
-Если розетка питает критичное оборудование (например, компьютер, с которого идёт
-управление), это решение безопасно: выключения не происходит ни при установке, ни при
-работе автоматизации.
+If the outlet powers critical equipment (for example, a computer from which
+control comes), this solution is safe: there is no shutdown either at installation or
+while the automation runs.
 
-## Интеграция для Home Assistant (HACS)
+## Home Assistant integration (HACS)
 
-Репозиторий также содержит полноценную custom-интеграцию `sonoff_power_refresh`.
-Она делает то же, что и автоматизация ниже, но без правки YAML: по расписанию
-(и по кнопке) отправляет `sonoff.send_command` в режиме `api` с параметром
-`uiActive`, чтобы облако eWeLink отдавало свежие показания `power` / `current` /
-`voltage` выбранных устройств. **Состояние реле не меняется** — в облако уходит
-только `uiActive`.
+The repository also contains a full custom integration `sonoff_power_refresh`.
+It does the same as the automation below, but without editing YAML: on schedule
+(and by button) it sends `sonoff.send_command` in `api` mode with the `uiActive`
+parameter, so eWeLink Cloud returns fresh `power` / `current` /
+`voltage` readings for the selected devices. **The relay state does not change** — only
+`uiActive` is sent to the cloud.
 
-### Установка через HACS (пользовательский репозиторий)
+### Install via HACS (custom repository)
 
-1. HACS → ⋮ → «Пользовательские репозитории» (Custom repositories);
-2. вставьте URL этого репозитория, категория — «Интеграция» (Integration);
-3. установите «SonoffLAN Cloud Power Refresh» и перезапустите Home Assistant.
+1. HACS → ⋮ → "Custom repositories";
+2. paste the URL of this repository, category — "Integration";
+3. install "SonoffLAN Cloud Power Refresh" and restart Home Assistant.
 
-> **Важно:** перед установкой SonoffLAN (AlexxIT) должен быть уже установлен и
-> загружен в Home Assistant. Установка через HACS сама пройдёт, но без
-> SonoffLAN интеграция не заработает: настройка завершится ошибкой
-> `no_sonoff_devices`, а refresh невозможен — единственный канал обновления
-> это `sonoff.send_command` от SonoffLAN.
+> **Important:** SonoffLAN (AlexxIT) must already be installed and
+> loaded in Home Assistant before installation. Installing via HACS itself will
+> succeed, but without SonoffLAN the integration will not work: setup will fail with
+> the `no_sonoff_devices` error, and refresh is impossible — the only refresh
+> channel is `sonoff.send_command` from SonoffLAN.
 
-### Настройка
+### Setup
 
-**Настройки → Устройства и службы → Добавить интеграцию → SonoffLAN Cloud Power
-Refresh**. Поля:
+**Settings → Devices & Services → Add Integration → SonoffLAN Cloud Power
+Refresh**. Fields:
 
-* `devices` — устройства SonoffLAN, чьи сенсоры мощности/тока/напряжения обновлять;
-* `period_min` — период обновления в минутах, по умолчанию `15`;
-* `window_sec` — окно активности `uiActive` в секундах, по умолчанию `10`:
-  столько секунд после каждого обновления устройство передаёт свежие показания.
+* `devices` — SonoffLAN devices whose power/current/voltage sensors to refresh;
+* `period_min` — refresh period in minutes, default `15`;
+* `window_sec` — `uiActive` activity window in seconds, default `10`:
+  that many seconds after each refresh the device transmits fresh readings.
 
-Все три значения можно изменить позже: **Настройки → Устройства и службы →
-SonoffLAN Cloud Power Refresh → Настроить**.
+All three values can be changed later: **Settings → Devices & Services →
+SonoffLAN Cloud Power Refresh → Configure**.
 
-Для каждого выбранного устройства создаётся кнопка ручного обновления
-(`Refresh: <имя устройства>`) — на карточке устройства интеграции.
+For each selected device a manual refresh button is created
+(`Refresh: <device name>`) — on the integration device card.
 
-### Альтернатива — автоматизация и CLI-скрипты
+### Alternative — automation and CLI scripts
 
-Если ставить custom-интеграцию не хочется, описанный ниже вариант с
-автоматизацией в `automations.yaml` и скриптами `scripts/` полностью рабочий и
-делает то же самое.
+If you do not want to install the custom integration, the variant below with
+an automation in `automations.yaml` and the `scripts/` scripts is fully working and
+does the same thing.
 
-## Установка
+## Installation
 
-### Вариант 1 — скриптом (альтернатива интеграции)
+### Variant 1 — by script (alternative to the integration)
 
 ```bash
 python scripts/install_automation.py \
@@ -149,18 +150,18 @@ python scripts/install_automation.py \
   --interval 10
 ```
 
-Скрипт:
+The script:
 
-1. прочитает текущий `automations.yaml` через Configurator API;
-2. добавит (или заменит) блок автоматизации с указанным `id`;
-3. сохранит файл обратно и перезагрузит автоматизации (`automation.reload`);
-4. проверит, что сущность автоматизации появилась в HA.
+1. reads the current `automations.yaml` via the Configurator API;
+2. adds (or replaces) the automation block with the specified `id`;
+3. saves the file back and reloads automations (`automation.reload`);
+4. verifies that the automation entity appeared in HA.
 
-Перед записью делается резервная копия `automations.yaml`.
+A backup of `automations.yaml` is made before writing.
 
-### Вариант 2 — вручную
+### Variant 2 — manually
 
-Добавьте в `/config/automations.yaml`:
+Add to `/config/automations.yaml`:
 
 ```yaml
 - id: sonoff_power_refresh
@@ -182,33 +183,33 @@ python scripts/install_automation.py \
   mode: single
 ```
 
-Затем перезагрузите автоматизации: **Настройки → Автоматизации → ⋮ → Перезагрузить**
-или `POST /api/services/automation/reload`.
+Then reload automations: **Settings → Automations → ⋮ → Reload**
+or `POST /api/services/automation/reload`.
 
-Готовый файл с примером: [`examples/automations.yaml`](examples/automations.yaml).
+Ready example file: [`examples/automations.yaml`](examples/automations.yaml).
 
-## Проверка
+## Verification
 
-Полный пошаговый разбор диагностики — в [docs/diagnostics.md](docs/diagnostics.md): как
-отличить «облако не присылает данные» от «устройство оффлайн», как проверить локальный
-канал и как поставить контролируемый A/B-тест.
+The full step-by-step diagnostics breakdown is in [docs/diagnostics.md](docs/diagnostics.md): how
+to distinguish "the cloud does not send data" from "the device is offline", how to check the local
+channel and how to run a controlled A/B test.
 
-Быстрая проверка:
+Quick check:
 
 ```bash
-# 1) запустить запрос и посмотреть, что показания изменились
+# 1) run a request and see that the readings changed
 python scripts/check_refresh.py \
   --hass-url http://homeassistant.local:8123 --token "$HASS_TOKEN" \
   --device 1002124094 --wait 40
 
-# 2) убедиться, что состояние реле не изменилось (last_updated до и после)
+# 2) make sure the relay state did not change (last_updated before and after)
 python scripts/check_refresh.py ... --watch-switch
 ```
 
-Скрипт печатает время последнего обновления каждого сенсора до и после запроса и
-явно показывает, менялось ли состояние `switch.*`.
+The script prints the time of the last update of each sensor before and after the request and
+explicitly shows whether the `switch.*` state changed.
 
-Ожидаемый вывод:
+Expected output:
 
 ```
 sonoff  power     before=0.0 W   (stale, 4h12m)  after=86.13 W  updated=+2s
@@ -217,40 +218,39 @@ sonoff  voltage   before=230.65 V (stale, 4h12m) after=225.52 V updated=+2s
 switch  state     before=on (unchanged)         after=on (unchanged)
 ```
 
-## Требования
+## Requirements
 
-* Home Assistant с интеграцией `sonoff` (AlexxIT/SonoffLAN), версия 3.13.3 или новее;
-* устройство Sonoff, работающее через облако eWeLink (`cloud_auth: true`);
-* доступ к Configurator API (порт 3218) для варианта 1 — или правка `automations.yaml`
-  вручную.
+* Home Assistant with the `sonoff` integration (AlexxIT/SonoffLAN), version 3.13.3 or newer;
+* a Sonoff device running through eWeLink Cloud (`cloud_auth: true`);
+* access to the Configurator API (port 3218) for variant 1 — or manual editing of `automations.yaml`.
 
-Интеграция должна быть именно `sonoff` из AlexxIT. Если Sonoff у вас настроен через
-другой домен (`tuya`, `localtuya`), решение не применимо.
+The integration must be exactly `sonoff` from AlexxIT. If Sonoff is configured through
+another domain (`tuya`, `localtuya`), the solution does not apply.
 
-## Как узнать `deviceid`
+## How to find `deviceid`
 
-`deviceid` — это 10 цифр в `entity_id` сущностей Sonoff:
+`deviceid` is the 10 digits in the `entity_id` of Sonoff entities:
 
 ```
 sensor.gostinaia_rozetka_pk_sonoff_1002124094_power
-                                  ^^^^^^^^^^ deviceid
+                                   ^^^^^^^^^^ deviceid
 ```
 
-Либо из диагностики config entry интеграции `sonoff`:
-`GET /api/diagnostics/config_entry/<entry_id>` → `data.devices` → ключ устройства.
+Or from the diagnostics of the `sonoff` integration config entry:
+`GET /api/diagnostics/config_entry/<entry_id>` → `data.devices` → device key.
 
-## Ограничения
+## Limitations
 
-* Решение работает только для устройств в **облачном** режиме. Для LAN-режима SonoffLAN
-  опрашивает устройство сам, и проблемы обычно нет.
-* Показания обновляются только в пределах окна активности (~60 секунд) после запроса.
-  Между запросами значения остаются последними полученными.
-* `uiActive` — undocumented-параметр eWeLink Cloud. Он может измениться в будущем;
-  при обновлении интеграции стоит перепроверить поведение.
+* The solution works only for devices in **cloud** mode. For LAN mode SonoffLAN
+  polls the device itself, and there is usually no problem.
+* Readings are refreshed only within the activity window (~60 seconds) after a request.
+  Between requests the values remain the last received ones.
+* `uiActive` is an undocumented eWeLink Cloud parameter. It may change in the future;
+  when updating the integration, re-check the behavior.
 
-## Лицензия
+## License
 
-MIT — см. [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE).
 
-Этот репозиторий не содержит кода интеграции SonoffLAN. Он описывает способ вызвать
-её публичный сервис `sonoff.send_command`.
+This repository does not contain SonoffLAN integration code. It describes how to call
+its public `sonoff.send_command` service.
