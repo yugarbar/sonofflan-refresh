@@ -109,6 +109,12 @@ data:
 2. вставьте URL этого репозитория, категория — «Интеграция» (Integration);
 3. установите «SonoffLAN Cloud Power Refresh» и перезапустите Home Assistant.
 
+> **Важно:** перед установкой SonoffLAN (AlexxIT) должен быть уже установлен и
+> загружен в Home Assistant. Установка через HACS сама пройдёт, но без
+> SonoffLAN интеграция не заработает: настройка завершится ошибкой
+> `no_sonoff_devices`, а refresh невозможен — единственный канал обновления
+> это `sonoff.send_command` от SonoffLAN.
+
 ### Настройка
 
 **Настройки → Устройства и службы → Добавить интеграцию → SonoffLAN Cloud Power
