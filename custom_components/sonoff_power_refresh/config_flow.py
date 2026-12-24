@@ -93,7 +93,9 @@ class SonoffPowerRefreshConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="user",
-            data_schema=_build_form_schema(device_options, {}),
+            data_schema=_build_form_schema(
+                device_options, user_input if errors else {}
+            ),
             errors=errors,
         )
 
@@ -126,7 +128,8 @@ class SonoffPowerRefreshOptionsFlow(config_entries.OptionsFlowWithReload):
         return self.async_show_form(
             step_id="init",
             data_schema=_build_form_schema(
-                device_options, merged_settings(self.config_entry)
+                device_options,
+                user_input if errors else merged_settings(self.config_entry),
             ),
             errors=errors,
         )

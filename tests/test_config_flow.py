@@ -54,6 +54,17 @@ async def test_user_flow_creates_entry(hass: HomeAssistant) -> None:
     }
 
 
+async def test_user_flow_aborts_without_sonoff_devices(
+    hass: HomeAssistant,
+) -> None:
+    """With no SonoffLAN devices registered, the user flow aborts."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    assert result["type"] == FlowResultType.ABORT
+    assert result["reason"] == "no_sonoff_devices"
+
+
 async def test_user_flow_rejects_empty_devices(hass: HomeAssistant) -> None:
     """Submitting no devices re-shows the form with the no_devices error."""
     await _add_sonoff_device(hass)

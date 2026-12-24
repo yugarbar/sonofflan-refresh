@@ -63,6 +63,8 @@ class RefreshCoordinator:
 
     async def async_start(self) -> None:
         """Start periodic refreshes, with the first pass immediately."""
+        if self._unsub_timer is not None:
+            return
         self._unsub_timer = async_track_time_interval(
             self.hass,
             self._async_timer_refresh,
