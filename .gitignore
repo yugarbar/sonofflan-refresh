@@ -1,11 +1,51 @@
+# Python
 __pycache__/
 *.py[cod]
 *.egg-info/
 .venv/
 venv/
+.coverage
+coverage.xml
+htmlcov/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+build/
+dist/
+*.log
+
+# Secrets / local config (never commit tokens or credentials)
 .env
 .env.*
+.env.local
+*.env
+*.token
+credentials.*
+secrets.*
+*.pem
+*.key
+
+# Local Home Assistant data
+configuration.yaml
+automations.yaml
+*.db
+*.db-shm
+*.db-wal
+
+# Editor / OS
+.idea/
+.vscode/
+*.swp
+*.swo
+*.tmp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Backups
 *.bak
 *.bak-*
-.DS_Store
+*.orig
+
+# Local workspaces
 .superpowers/
