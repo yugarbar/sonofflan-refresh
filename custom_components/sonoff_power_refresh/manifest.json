@@ -1,9 +1,9 @@
 {
   "domain": "sonoff_power_refresh",
   "name": "SonoffLAN Cloud Power Refresh",
+  "after_dependencies": ["sonoff"],
   "codeowners": ["@yugarbar"],
   "config_flow": true,
-  "after_dependencies": ["sonoff"],
   "documentation": "https://github.com/yugarbar/sonofflan-refresh",
   "integration_type": "service",
   "iot_class": "cloud_polling",
