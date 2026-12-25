@@ -2,7 +2,8 @@
 """Generate the Home Assistant brand icons for sonoff_power_refresh.
 
 The design is the SVG sources in ``custom_components/sonoff_power_refresh/
-brand/``: a blue cloud with a white ``S`` in the centre. PNG variants are
+brand_sources/``: a blue cloud with a white ``S`` in the centre. PNG variants
+are written to ``brand/`` (the only files Home Assistant uses), and are
 rendered with the ``resvg`` CLI (``pip install resvg``), which is the
 deterministic rasteriser for SVG. Requires a ``resvg`` executable on PATH
 or in the project ``.venv``.
@@ -14,6 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BRAND_DIR = ROOT / "custom_components" / "sonoff_power_refresh" / "brand"
+SOURCES_DIR = ROOT / "custom_components" / "sonoff_power_refresh" / "brand_sources"
 
 # (SVG source, PNG stem) for light and dark mode.
 SOURCES = [
@@ -46,7 +48,7 @@ def main() -> None:
     BRAND_DIR.mkdir(parents=True, exist_ok=True)
     resvg = find_resvg()
     for source_name, stem in SOURCES:
-        source = BRAND_DIR / source_name
+        source = SOURCES_DIR / source_name
         if not source.exists():
             raise SystemExit(f"missing SVG source: {source}")
         render(resvg, source, BRAND_DIR / f"{stem}icon.png", 256)
