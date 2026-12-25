@@ -1,5 +1,7 @@
 **English:** [README.md](README.md) | **Русский:** [README.ru.md](README.ru.md)
 
+<p align="center"><img src="custom_components/sonoff_power_refresh/brand/icon@2x.png" width="256" alt="Иконка SonoffLAN Cloud Power Refresh"></p>
+
 # sonofflan-cloud-power-refresh
 
 Живые показания мощности/тока/напряжения для Sonoff-устройств, работающих через
