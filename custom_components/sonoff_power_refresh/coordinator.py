@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from collections.abc import Callable, Sequence
 from datetime import datetime, timedelta
 
@@ -14,6 +15,8 @@ from .const import SONOFF_DOMAIN
 
 # eWeLink's cloud API enforces a minimum interval between send_command calls.
 DEVICE_DELAY_SEC = 0.6
+
+_LOGGER = logging.getLogger(__name__)
 
 
 async def _async_send_refresh(
@@ -83,8 +86,16 @@ class RefreshCoordinator:
             self._refresh_task = None
 
     async def async_refresh(self) -> None:
-        """Refresh all configured devices."""
-        await async_refresh_devices(self.hass, self.devices, self.window_sec)
+        """Refresh all configured devices.
+
+        Runs as a background task, so a missing sonoff service (e.g. the
+        SonoffLAN integration not loaded yet) is logged instead of raising
+        an unretrieved task exception.
+        """
+        try:
+            await async_refresh_devices(self.hass, self.devices, self.window_sec)
+        except HomeAssistantError as err:
+            _LOGGER.warning("Scheduled refresh failed: %s", err)
 
     async def async_refresh_device(self, device_id: str) -> None:
         """Refresh a single device."""
