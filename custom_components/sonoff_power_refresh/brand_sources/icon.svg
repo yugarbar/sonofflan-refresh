@@ -6,5 +6,5 @@
     </linearGradient>
   </defs>
   <path fill="url(#cloud)" d="M 280 705 C 200 705, 150 645, 150 565 C 150 500, 200 425, 275 410 C 295 335, 360 270, 450 270 C 530 270, 590 325, 605 395 C 655 365, 735 370, 775 425 C 815 480, 812 565, 780 620 C 760 670, 715 705, 640 705 Z"/>
-  <text x="512" y="650" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="340" font-weight="700" fill="#ffffff">S</text>
+  <text x="502" y="650" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="340" font-weight="700" fill="#ffffff">S</text>
 </svg>
