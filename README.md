@@ -165,9 +165,9 @@ Add to `/config/automations.yaml`:
 
 ```yaml
 - id: sonoff_power_refresh
-  alias: 'Обновление показаний Sonoff (каждые 10 минут)'
-  description: 'Запрашивает живые данные мощности у Sonoff через eWeLink Cloud.
-    Состояние реле не меняется.'
+  alias: 'Refresh Sonoff readings (every 10 minutes)'
+  description: 'Requests live power readings from Sonoff via eWeLink Cloud.
+    The relay state is not changed.'
   triggers:
   - trigger: time_pattern
     minutes: /10

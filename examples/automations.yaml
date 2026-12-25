@@ -11,10 +11,10 @@
 # uiActive, состояние реле розетки не меняется.
 
 - id: sonoff_power_refresh
-  alias: 'Обновление показаний Sonoff (каждые 10 минут)'
-  description: 'Запрашивает живые данные мощности, тока и напряжения у Sonoff
-    через eWeLink Cloud. Состояние реле не меняется - передаётся только параметр
-    uiActive, который включает поток показаний примерно на 60 секунд.'
+  alias: 'Refresh Sonoff readings (every 10 minutes)'
+  description: 'Requests live power, current and voltage readings from Sonoff
+    via eWeLink Cloud. The relay state is not changed - only the uiActive
+    parameter is sent, which enables the readings stream for about 60 seconds.'
   triggers:
   - trigger: time_pattern
     minutes: /10

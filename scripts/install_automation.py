@@ -33,10 +33,10 @@ AUTOMATION_ID = "sonoff_power_refresh"
 
 BLOCK_TEMPLATE = """
 - id: {automation_id}
-  alias: 'Обновление показаний Sonoff (каждые {interval} минут)'
-  description: 'Запрашивает живые данные мощности, тока и напряжения у Sonoff
-    через eWeLink Cloud. Состояние реле не меняется - передаётся только параметр
-    uiActive, который включает поток показаний примерно на 60 секунд.'
+  alias: 'Refresh Sonoff readings (every {interval} minutes)'
+  description: 'Requests live power, current and voltage readings from Sonoff
+    via eWeLink Cloud. The relay state is not changed - only the uiActive
+    parameter is sent, which enables the readings stream for about 60 seconds.'
   triggers:
   - trigger: time_pattern
     minutes: /{interval}
